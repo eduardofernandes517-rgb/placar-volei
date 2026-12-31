@@ -102,9 +102,10 @@ legend{padding:0 0 4px}
 :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
 @media(display-mode:standalone){html,body{height:100vh}}
 section{--t:0px;--l:0px;--r:0px;--d:0px}
-@media(orientation:portrait){section.first{--t:var(--sat)}section:not(.first){--d:var(--sab)}.ex section:not(.first) .pt{bottom:calc(46px + var(--d))}.top{top:calc(20px + var(--t))}}
-@media(orientation:landscape){section{--t:var(--sat);--d:var(--sab)}.ex .pt{bottom:calc(46px + var(--d))}section.first{--l:var(--sal)}section:not(.first){--r:var(--sar)}.top{top:calc(10px + var(--t))}}
-.add{padding:calc(34px + var(--t)) var(--r) var(--d) var(--l)}
+@media(orientation:portrait){section.first{--t:var(--sat)}section:not(.first){--d:var(--sab)}.ex section:not(.first) .pt{bottom:calc(46px + var(--d))}.top{top:calc(8px + var(--t))}}
+@media(orientation:landscape){section{--t:var(--sat);--d:var(--sab)}.num{font-weight:600}.ex .pt{bottom:calc(46px + var(--d))}section.first{--l:var(--sal)}section:not(.first){--r:var(--sar)}.top{top:calc(10px + var(--t))}}
+.add{padding:0}
+.num{position:relative;top:.04em} /* centro do desenho do algarismo, não da linha */
 .top{left:calc(14px + var(--l));right:calc(14px + var(--r))}
 .pt{left:calc(14px + var(--l));bottom:calc(14px + var(--d))}
 #log{padding-bottom:max(6px,calc(var(--sab) - 8px))}
