@@ -99,11 +99,15 @@ section{--t:0px;--l:0px;--r:0px;--d:0px}
 .pt{left:calc(14px + var(--l));bottom:calc(14px + var(--d))}
 #log{padding-bottom:max(6px,calc(var(--sab) - 8px))}
 dialog{max-height:calc(100% - 24px - var(--sat) - var(--sab))}
+/* relógio: embaixo, no centro; sobe quando a faixa de aviso aparece */
+#hora{position:absolute;left:50%;bottom:max(8px,var(--sab));transform:translateX(-50%);padding:2px 10px;border-radius:99px;background:var(--ink);color:#fff;font-size:18px;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px #ffffff59;pointer-events:none}
+body:has(#log:not(:empty)) #hora{bottom:calc(37px + max(6px,var(--sab) - 8px))}
+@media(orientation:landscape){section:not(.first) .pt{left:48px}}
 </style>
 </head>
 <body>
 <div id="wrap"><main id="court"></main>
-<div id="ctl"><button id="reset" aria-label="Nova partida, toque duas vezes"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5h5M4.600 9A8 8 0 1 1 4 13"/></svg></button><button id="open" aria-label="Menu, toque duas vezes"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div><canvas id="tie" aria-hidden="true" hidden></canvas></div>
+<div id="ctl"><button id="reset" aria-label="Nova partida, toque duas vezes"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5h5M4.600 9A8 8 0 1 1 4 13"/></svg></button><button id="open" aria-label="Menu, toque duas vezes"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div><time id="hora"></time><canvas id="tie" aria-hidden="true" hidden></canvas></div>
 <div id="log" aria-live="polite"></div>
 
 <dialog id="cfg">
@@ -460,6 +464,16 @@ const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches
 $('tip').hidden=app;
 if(app||!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{$('full').hidden=true});
+
+// hora do aparelho, trocada na virada do minuto
+let relogio=0;
+const hora=()=>{
+  const d=new Date();
+  $('hora').textContent=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  clearTimeout(relogio);relogio=setTimeout(hora,60050-d.getSeconds()*1000-d.getMilliseconds());
+};
+hora();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)hora()});
 
 // mantém a tela acesa quando o navegador permite
 let lock=null;
