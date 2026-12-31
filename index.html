@@ -83,21 +83,10 @@ legend{padding:0 0 4px}
 .one .sets{display:none}
 #tie{position:absolute;inset:0;width:100%;height:100%;z-index:5}
 /* fim de partida */
-#win{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(1.5vh,10px);text-align:center;overflow:hidden;animation:open .6s cubic-bezier(.5,0,.3,1) both,close .5s 4.6s cubic-bezier(.6,0,.8,.4) forwards}
-#conf{position:absolute;inset:0;width:100%;height:100%}
-#win svg{width:min(20vh,34vw);flex:none;animation:drop 1.1s .3s both}
-#win strong{font-size:min(19vh,18vw);font-weight:800;line-height:1;animation:slam .4s .8s cubic-bezier(.2,1.4,.4,1) both}
-#win span{font-size:min(7vh,7vw);line-height:1;animation:rise .35s 1.05s ease-out both}
-#win b{font-size:min(23vh,25vw);font-weight:800;line-height:1;animation:slam .45s 1.3s cubic-bezier(.2,1.4,.4,1) both}
-#win small{font-size:max(15px,min(5vh,5vw));animation:rise .35s 1.6s ease-out both}
-#win>:not(canvas){position:relative}
-@keyframes open{from{clip-path:circle(0 at var(--cx) var(--cy))}to{clip-path:circle(150vmax at var(--cx) var(--cy))}}
-@keyframes close{from{clip-path:circle(75vmax at 50% 50%)}to{clip-path:circle(0 at 50% 50%)}}
-@keyframes closefade{from{opacity:1}to{opacity:0}}
-@keyframes drop{0%{transform:translateY(-90vh) rotate(-540deg);animation-timing-function:ease-in}45%{transform:none;animation-timing-function:ease-out}62%{transform:translateY(-14vh) rotate(50deg);animation-timing-function:ease-in}80%{transform:rotate(90deg);animation-timing-function:ease-out}90%{transform:translateY(-4vh) rotate(110deg);animation-timing-function:ease-in}100%{transform:rotate(120deg)}}
-@keyframes slam{from{opacity:0;transform:scale(2.6)}to{opacity:1;transform:none}}
-@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){#win{animation:closefade .3s 3.5s both}#win>*{animation:none!important}}
+#again{width:min(320px,calc(100% - 24px));text-align:center}
+#again::backdrop{background:#0006}
+#again h2{margin:0}
+.voa .num{visibility:hidden}
 /* tela inteira: a cor passa por trás da ilha e da barra de baixo; só o conteúdo desvia */
 :root{--sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
 @media(display-mode:standalone){html,body{height:100vh}}
@@ -109,7 +98,6 @@ section{--t:0px;--l:0px;--r:0px;--d:0px}
 .top{left:calc(14px + var(--l));right:calc(14px + var(--r))}
 .pt{left:calc(14px + var(--l));bottom:calc(14px + var(--d))}
 #log{padding-bottom:max(6px,calc(var(--sab) - 8px))}
-#win{padding:var(--sat) var(--sar) var(--sab) var(--sal)}
 dialog{max-height:calc(100% - 24px - var(--sat) - var(--sab))}
 </style>
 </head>
@@ -117,8 +105,6 @@ dialog{max-height:calc(100% - 24px - var(--sat) - var(--sab))}
 <div id="wrap"><main id="court"></main>
 <div id="ctl"><button id="reset" aria-label="Nova partida, toque duas vezes"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v5h5M4.600 9A8 8 0 1 1 4 13"/></svg></button><button id="open" aria-label="Menu, toque duas vezes"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button></div><canvas id="tie" aria-hidden="true" hidden></canvas></div>
 <div id="log" aria-live="polite"></div>
-
-<div id="win" role="alert" hidden><canvas id="conf"></canvas><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 12C12 7 9 4 5 5M12 12c4-2 9-1 10 2M12 12c-4 3-5 7-3 10M9 2.500c5 1 8 4 8.500 8M21 16c-4 3-9 3-12 0M3 16c-1-5 1-8 5-10"/></svg><strong id="wName"></strong><span>venceu a partida</span><b id="wScore"></b><small id="wLog"></small></div>
 
 <dialog id="cfg">
 <h1>Placar de vôlei</h1>
@@ -137,6 +123,11 @@ dialog{max-height:calc(100% - 24px - var(--sat) - var(--sab))}
 <div class="row"><button id="endUndo">Desfazer ponto</button><button id="next" class="go">Próximo set</button></div>
 </dialog>
 
+<dialog id="again">
+<h2>Reiniciar o placar?</h2>
+<div class="row"><button id="nao">Não</button><button id="sim" class="go">Sim</button></div>
+</dialog>
+
 <script>
 {
 const $=i=>document.getElementById(i),KEY='placar-volei-1';
@@ -146,7 +137,7 @@ const CORES={
   azul:{nomes:['Azul','Amarelo'],a:'#0b3fb3',b:'#ffd31a',ink:'#071c4d'},
   vermelho:{nomes:['Vermelho','Branco'],a:'#c8102e',b:'#fff',ink:'#33060d'},
   preto:{nomes:['Preto','Verde'],a:'#141414',b:'#b6f23a',ink:'#0d2b12'}};
-let NAMES=CORES.azul.nomes;
+let NAMES=CORES.azul.nomes,asked=0;
 const OPTS=[['best','Melhor de',[1,3,5],' set'],['pts','Pontos por set',[12,15,21,25],''],['tie','Pontos no set decisivo',[15,21,25],''],['mode','Empate no fim do set (ex.: 14 a 14)',['tres','dois','um'],'']];
 const LABEL={tres:'3 pontos',dois:'Abrir 2',um:'Ponto único'};
 
@@ -185,35 +176,44 @@ function draw(){
   $('log').classList.toggle('novo',novo);
   $('log').textContent=ex?`Empate em ${g.pts[0]}: ganha quem fizer ${EX}`:novo?'Nova partida!':'';
   $('undo').disabled=!S.undo.length;
-  if(g.over){
+  if(g.over==='set'){
     $('endTitle').textContent=`Set para ${NAMES[v[0]>v[1]?0:1]}`;
     $('endScore').textContent=v.join(' × ');
     $('endLog').textContent=(g.ex?`Desempate após ${g.pts[0]} a ${g.pts[1]}. `:'')+`${NAMES[0]} ${g.sets[0]} × ${g.sets[1]} ${NAMES[1]} em sets`;
     if(!$('end').open)$('end').showModal();
   }else if($('end').open)$('end').close();
+  // fim da partida: o placar final fica na tela e só pergunta se quer reiniciar
+  if(g.over==='match'&&!g.fica){if(!$('again').open){$('again').showModal();asked=Date.now()}}
+  else if($('again').open)$('again').close();
 }
 
 // entrada do desempate: os números se batem e quebram; o 0 a 0 já está por trás
 const tie=$('tie'),HIT=600,FLY=1200;
 let raf=0;
-const stopTie=()=>{cancelAnimationFrame(raf);tie.hidden=true;$('court').style.transform=''};
+let zerar=null;   // reinício pendente enquanto a bola passa
+const stopTie=()=>{
+  cancelAnimationFrame(raf);tie.hidden=true;tie.style.zIndex='';$('court').style.transform='';document.body.classList.remove('voa');
+  if(zerar){const f=zerar;zerar=null;f()}
+};
+// posição exata dos dois números na tela, na ordem em que aparecem
+const medir=(c,box)=>(S.g.flip?[1,0]:[0,1]).map(i=>{
+  const R=$('t'+i).getBoundingClientRect(),n=$('p'+i).getBoundingClientRect(),f=getComputedStyle($('p'+i));
+  const m={x:n.left+n.width/2-box.left,font:`${f.fontWeight} ${f.fontSize} ${f.fontFamily}`,text:String(S.g.pts[i]),ink:f.color,
+    bg:getComputedStyle($('t'+i)).backgroundColor,R:[R.left-box.left,R.top-box.top,R.width,R.height]};
+  c.font=m.font;c.textAlign='center';
+  const t=c.measureText(m.text);
+  m.y=n.top+n.height/2-box.top+(t.fontBoundingBoxAscent-t.fontBoundingBoxDescent)/2;
+  m.l=m.x-t.actualBoundingBoxLeft;m.r=m.x+t.actualBoundingBoxRight;
+  m.t=m.y-t.actualBoundingBoxAscent;m.b=m.y+t.actualBoundingBoxDescent;
+  return m;
+  });
 function showTie(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   stopTie();tie.hidden=false;tie.style.pointerEvents='';
   const box=$('wrap').getBoundingClientRect(),W=box.width,H=box.height,k=Math.min(devicePixelRatio||1,2);
   tie.width=W*k;tie.height=H*k;
-  const c=tie.getContext('2d'),order=S.g.flip?[1,0]:[0,1],rnd=(a,b)=>a+Math.random()*(b-a);
-  const sides=order.map(i=>{
-    const R=$('t'+i).getBoundingClientRect(),n=$('p'+i).getBoundingClientRect(),f=getComputedStyle($('p'+i));
-    const m={x:n.left+n.width/2-box.left,font:`${f.fontWeight} ${f.fontSize} ${f.fontFamily}`,text:String(S.g.pts[i]),ink:f.color,
-      bg:getComputedStyle($('t'+i)).backgroundColor,R:[R.left-box.left,R.top-box.top,R.width,R.height]};
-    c.font=m.font;c.textAlign='center';
-    const t=c.measureText(m.text);
-    m.y=n.top+n.height/2-box.top+(t.fontBoundingBoxAscent-t.fontBoundingBoxDescent)/2;
-    m.l=m.x-t.actualBoundingBoxLeft;m.r=m.x+t.actualBoundingBoxRight;
-    m.t=m.y-t.actualBoundingBoxAscent;m.b=m.y+t.actualBoundingBoxDescent;
-    return m;
-  });
+  const c=tie.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a);
+  const sides=medir(c,box);
   const [A,B]=sides,tall=B.R[1]>A.R[1]+1;             // tall: um time em cima do outro
   const gap=(tall?B.t-A.b:B.l-A.r)/2,back=Math.min(W,H)*.1;
   // recua, depois acelera até bater
@@ -266,73 +266,125 @@ function showTie(){
 }
 addEventListener('resize',stopTie);
 
-// fim de partida: a cor do vencedor toma a tela, bola, resultado e confete
-const win=$('win');
-let craf=0,winAt=0;
-const stopWin=()=>{cancelAnimationFrame(craf);win.hidden=true};
-function showWin(g,w){
-  stopTie();stopWin();
-  const one=S.cfg.best===1,o=1-w,v=one?(g.ex||g.pts):g.sets,q=$('t'+w).getBoundingClientRect();
-  $('wName').textContent=NAMES[w];
-  $('wScore').textContent=`${v[w]} × ${v[o]}`;
-  $('wLog').textContent=one?(g.ex?`Desempate após ${g.pts[0]} a ${g.pts[1]}`:''):g.log.map(x=>parcial(w?[x[1],x[0],...(x.length>2?[x[3],x[2]]:[])]:x)).join('   ');
-  win.style.background=w?'var(--b)':'var(--a)';win.style.color=w?'var(--ink)':'#fff';
-  win.style.setProperty('--cx',q.left+q.width/2+'px');win.style.setProperty('--cy',q.top+q.height/2+'px');
-  win.hidden=false;winAt=Date.now();
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)confetti(w);
-}
-function confetti(w){
-  const cv=$('conf'),W=innerWidth,H=innerHeight,k=Math.min(devicePixelRatio||1,2),c=cv.getContext('2d'),rnd=(a,b)=>a+Math.random()*(b-a);
-  const css=getComputedStyle(document.documentElement),col=[css.getPropertyValue(w?'--a':'--b'),css.getPropertyValue('--al'),w?css.getPropertyValue('--ink'):'#fff'];
-  cv.width=W*k;cv.height=H*k;
-  // três rajadas saindo dos dois cantos de baixo
-  const bits=[.75,1.5,2.4].flatMap(t0=>Array.from({length:60},(_,i)=>{
-    const s=i%2?1:-1;
-    return{t0:t0+rnd(0,.15),x:s>0?0:W,vx:s*rnd(.1,1.1)*W,vy:-rnd(.9,1.9)*H,w:rnd(6,13),h:rnd(10,20),a:rnd(0,6),r:rnd(-7,7),f:rnd(4,11),c:col[i%3]};
-  }));
-  let z=0;
-  const frame=now=>{
-    z||=now;
-    const T=(now-z)/1000;
-    c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);
-    for(const b of bits){
-      const t=T-b.t0;
-      if(t<0)continue;
-      const d=(1-Math.exp(-1.6*t))/1.6,x=b.x+b.vx*d,y=H+b.vy*d+H*.32*t*t;   // resistência do ar e queda
-      if(y>H+30)continue;
-      c.save();c.translate(x,y);c.rotate(b.a+b.r*t);c.scale(1,Math.cos(b.f*t));
-      c.fillStyle=b.c;c.fillRect(-b.w/2,-b.h/2,b.w,b.h);c.restore();
+// bola de vôlei em 3D: 6 faces com 3 gomos cada, giradas e projetadas no canvas
+const GOMOS=[[[1,0,0],[0,1,0],[0,0,1]],[[0,1,0],[0,0,1],[1,0,0]],[[0,0,1],[1,0,0],[0,1,0]]].flatMap(([n,u,v])=>[1,-1].flatMap(s=>[0,1,2].map(k=>{
+  const at=(a,b)=>{const p=[0,1,2].map(i=>n[i]*s+u[i]*Math.tan(a*Math.PI/4)+v[i]*Math.tan(b*Math.PI/4)),L=Math.hypot(...p);return p.map(x=>x/L)};
+  const N=16,A=x=>-1+x*2/N,B=y=>-1+(k+y/2)*2/3,quads=[],borda=[];
+  for(let x=0;x<N;x++)for(let y=0;y<2;y++)quads.push([at(A(x),B(y)),at(A(x+1),B(y)),at(A(x+1),B(y+1)),at(A(x),B(y+1))]);
+  for(let x=0;x<=N;x++)borda.push(at(A(x),B(0)));
+  for(let y=1;y<=2;y++)borda.push(at(1,B(y)));
+  for(let x=N-1;x>=0;x--)borda.push(at(A(x),B(2)));
+  borda.push(at(-1,B(1)),at(-1,B(0)));
+  return{k,quads,borda};
+})));
+function bola(c,x,y,R,giro,cores){
+  const [a,b]=giro,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+  const P=([px,py,pz])=>{const X=px*cb+pz*sb,Z=-px*sb+pz*cb;return[X,py*ca-Z*sa,py*sa+Z*ca]};
+  const xy=p=>{const L=p[2]<0?Math.hypot(p[0],p[1])||1:1;return[p[0]/L*R,p[1]/L*R]};
+  c.save();c.translate(x,y);
+  c.beginPath();c.arc(0,0,R,0,7);c.fillStyle='#fff';c.fill();c.clip();
+  c.lineWidth=1;
+  for(const g of GOMOS){
+    c.fillStyle=c.strokeStyle=cores[g.k];
+    for(const q of g.quads){
+      const p=q.map(P);
+      if(p[0][2]+p[1][2]+p[2][2]+p[3][2]<-.6)continue;
+      c.beginPath();p.forEach((v,i)=>i?c.lineTo(...xy(v)):c.moveTo(...xy(v)));c.closePath();c.fill();c.stroke();
     }
-    craf=requestAnimationFrame(frame);
-  };
-  craf=requestAnimationFrame(frame);
+  }
+  c.strokeStyle='#0009';c.lineWidth=R*.028;c.lineCap='round';c.beginPath();
+  for(const g of GOMOS){
+    const p=g.borda.map(P);
+    for(let i=1;i<p.length;i++)if(p[i][2]>0&&p[i-1][2]>0){c.moveTo(...xy(p[i-1]));c.lineTo(...xy(p[i]))}
+  }
+  c.stroke();
+  const h=c.createRadialGradient(-R*.38,-R*.42,R*.05,-R*.1,-R*.1,R*1.12);
+  h.addColorStop(0,'#fff9');h.addColorStop(.35,'#fff0');h.addColorStop(.36,'#0000');h.addColorStop(1,'#000a');
+  c.fillStyle=h;c.fillRect(-R,-R,2*R,2*R);
+  c.restore();
 }
-win.onanimationend=e=>{if(e.target===win&&e.animationName.startsWith('close'))stopWin()};
-win.onclick=()=>{if(Date.now()-winAt>800)stopWin()};   // um toque pula, sem contar ponto
+
+// reinício: a bola derruba os dois números, cobre a tela e sai deixando o 0 a 0
+function showBola(fim){
+  stopTie();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return fim();
+  zerar=fim;tie.hidden=false;tie.style.pointerEvents='';tie.style.zIndex=6;
+  const box=$('wrap').getBoundingClientRect(),W=box.width,H=box.height,k=Math.min(devicePixelRatio||1,2),rnd=(a,b)=>a+Math.random()*(b-a);
+  tie.width=W*k;tie.height=H*k;
+  const c=tie.getContext('2d'),sides=medir(c,box),tall=H>W,css=getComputedStyle(document.documentElement);
+  const cores=[css.getPropertyValue('--b'),'#fff',css.getPropertyValue('--a')];
+  const [A,B]=sides.map(m=>[(m.l+m.r)/2,(m.t+m.b)/2]),M=[W/2,H/2],r0=Math.min(W,H)*.17,R1=Math.hypot(W,H)*.56;
+  const T1=.6,T2=1.25,T3=1.95,T4=2.05,T5=2.75;       // bate no 1º, bate no 2º, cobre a tela, começa a sair, saiu
+  const bez=(p,q,s,u)=>[0,1].map(i=>(1-u)**2*p[i]+2*u*(1-u)*q[i]+u*u*s[i]);
+  const pos=t=>{
+    if(t<T1)return[...bez([-r0*1.5,H*(tall?.02:.1)],[W*.12,-r0],A,(t/T1)**1.3),r0];
+    if(t<T2){const u=(t-T1)/(T2-T1);return[...bez(A,tall?[W*1.35,H*.3]:[W/2,-H*.45],B,u),r0*(1+.35*Math.sin(u*Math.PI))]}
+    if(t<T3){const u=(t-T2)/(T3-T2);return[...bez(B,tall?[-W*.1,H*.45]:[W*.7,-H*.1],M,Math.min(1,u*1.15)),r0*(R1/r0)**(u**1.6)]}
+    const u=Math.max(0,(t-T4)/(T5-T4)),e=u*u;
+    return[M[0]+e*(W/2+R1*1.1),M[1]-e*H*.35,R1];
+  };
+  sides.forEach((m,i)=>{m.hit=i?T2:T1;m.s=i?1:-1;m.c=i?B:A;m.raios=Array.from({length:12},(_,n)=>[n*Math.PI/6+rnd(-.2,.2),rnd(.7,1.3)])});
+  document.body.classList.add('voa');
+  let t0=0;
+  const frame=now=>{
+    t0||=now;
+    const t=(now-t0)/1000;
+    if(t>=T3&&zerar){const f=zerar;zerar=null;f();document.body.classList.remove('voa')}   // zera escondido atrás da bola
+    if(t>T5)return stopTie();
+    c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);
+    let q=0;
+    if(t<T3)for(const m of sides){
+      const f=t-m.hit;
+      c.save();c.font=m.font;c.textAlign='center';c.fillStyle=m.ink;
+      if(f>0){
+        q=Math.max(q,(1-f/.3)*10);
+        c.translate(m.c[0]+m.s*W*1.5*f,m.c[1]-H*.55*f+H*2*f*f);c.rotate(m.s*7*f);c.scale(1-f*.3,1-f*.3);c.translate(-m.c[0],-m.c[1]);
+      }
+      c.fillText(m.text,m.x,m.y);c.restore();
+      if(f>0&&f<.3){                                    // estalo da batida
+        const g=f/.3;
+        c.strokeStyle=m.ink;c.globalAlpha=1-g;c.lineWidth=6*(1-g)+1;c.lineCap='round';c.beginPath();
+        for(const[a,l]of m.raios){const d=r0*(1+g*2*l),e=d+r0*.7*l*(1-g);c.moveTo(m.c[0]+Math.cos(a)*d,m.c[1]+Math.sin(a)*d);c.lineTo(m.c[0]+Math.cos(a)*e,m.c[1]+Math.sin(a)*e)}
+        c.stroke();c.globalAlpha=1;
+      }
+    }
+    if(t>=T3)q=Math.max(0,1-(t-T3)/.3)*12;
+    $('court').style.transform=q?`translate(${rnd(-q,q)}px,${rnd(-q,q)}px)`:'';
+    if(t<T3-.25)for(let i=9;i>0;i--){                  // rastro
+      const[x,y,R]=pos(Math.max(0,t-i*.016));
+      c.globalAlpha=.09*(1-i/10)+.02;c.fillStyle='#fff';c.beginPath();c.arc(x,y,R*(1-i*.06),0,7);c.fill();
+    }
+    c.globalAlpha=1;
+    const[x,y,R]=pos(t);
+    bola(c,x,y,R,[t*(t<T3?7:3)+(t<T3?0:T3*4),t*4],cores);
+    raf=requestAnimationFrame(frame);
+  };
+  raf=requestAnimationFrame(frame);
+}
 
 let last=[0,0];
 for(const i of[0,1]){
   const el=$('add'+i),num=$('p'+i);
   const plus=()=>{
     const before=S.g.ex;
-    let res=null;
     const now=Date.now();
-    if(S.g.over||now-last[i]<350)return;   // ignora toque duplo sem querer
+    if(now-last[i]<350)return;   // ignora toque duplo sem querer
+    if(S.g.over==='match'){S.g.fica=false;save();draw();return}   // partida encerrada: pergunta de novo
+    if(S.g.over)return;
     last[i]=now;awake();
     act(g=>{
       (g.ex||g.pts)[i]++;g.srv=i;
       if(g.ex?g.ex[i]>=EX:wins(g.pts[i],g.pts[1-i])){
         const n=need();
         g.sets[i]++;g.log.push([...g.pts,...(g.ex||[])]);
-        if(g.sets[i]<n)g.over='set';
-        else{res=g;S.g={...fresh(),flip:g.flip,novo:true}}   // já zera; a comemoração fica por cima
+        g.over=g.sets[i]<n?'set':'match';
       }else if(!g.ex&&tied(g))g.ex=[0,0];
     });
-    if(res)showWin(res,i);
-    else if(S.g.ex&&!before)showTie();
+    if(S.g.ex&&!before)showTie();
   };
   const minus=()=>{
     const g=S.g,o=1-i;
+    if(g.over==='match'){undo();last[i]=0;return}   // corrige o último ponto
     if(g.over)return;
     // desempate ainda em 0 a 0: volta para a contagem normal
     const k=g.ex&&(g.ex[0]||g.ex[1])?'ex':'pts';
@@ -365,6 +417,14 @@ for(const i of[0,1]){
   el.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();minus()}};
 }
 const restart=()=>act(()=>{S.g={...fresh(),flip:S.g.flip,novo:true}});
+const responde=sim=>{
+  if(Date.now()-asked<500)return;   // toque que sobrou do último ponto
+  S.g.fica=true;save();draw();
+  if(sim)showBola(restart);
+};
+$('sim').onclick=()=>responde(true);
+$('nao').onclick=()=>responde(false);
+$('again').oncancel=e=>{e.preventDefault();responde(false)};
 $('undo').onclick=$('endUndo').onclick=undo;
 $('flip').onclick=()=>act(g=>{g.flip=!g.flip});
 $('next').onclick=()=>act(g=>{g.pts=[0,0];g.ex=null;g.over='';if(S.cfg.auto)g.flip=!g.flip});
@@ -409,7 +469,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 const start=d=>{
   let s=d&&d.g?d:null;
   if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
-  if(s&&s.g){S=s;S.cfg.mode||='tres';if(S.g.over==='match')S.g={...fresh(),flip:S.g.flip,novo:true}}
+  if(s&&s.g){S=s;S.cfg.mode||='tres'}
   draw();
 };
 start();
